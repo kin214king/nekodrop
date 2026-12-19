@@ -755,6 +755,25 @@ pub fn builtin_profiles() -> Vec<AdapterProfile> {
             plugin_id: None,
             plugin_launch: None,
         },
+        // Realtek RTL8811CU (USB 0BDA:C811, single Wi-Fi interface): same Jaguar2 C8821C as the RTL8821CU above,
+        // WinUSB, on-demand only, 40 MHz on 5 GHz (HT MCS7/40) / 20 MHz on 2.4 GHz, no register BAR (1)
+        AdapterProfile {
+            vendor_id: "0BDA".to_string(),
+            device_id: "C811".to_string(),
+            vendor_name: "Realtek".to_string(),
+            family_name: "RTL8811CU (USB, experimental)".to_string(),
+            chip: ChipKind::Rtl8821Usb,
+            capabilities: AdapterCapabilities::RTL8821_USB,
+            bus: RadioBus::Usb,
+            active: true,
+            radio_family: None,
+            proxy_inf_name: USB_PROXY_INF.to_string(),
+            proxy_service: USB_PROXY_SERVICE.to_string(),
+            proxy_provider: PROXY_PROVIDER.to_string(),
+            vendor_provider_patterns: to_string_vec(REALTEK_PROVIDERS),
+            plugin_id: None,
+            plugin_launch: None,
+        },
     ]
 }
 
@@ -1163,9 +1182,9 @@ mod tests {
     }
 
     #[test]
-    fn catalog_has_41_active_unique_valid_profiles() {
+    fn catalog_has_42_active_unique_valid_profiles() {
         let profiles = builtin_profiles();
-        assert_eq!(profiles.len(), 41);
+        assert_eq!(profiles.len(), 42);
         assert!(profiles.iter().all(|p| p.active));
 
         let mut seen = HashSet::new();
@@ -1432,6 +1451,15 @@ mod tests {
         assert!(!is_vendor_provider_match(&usb, "winairdrop project"));
         assert!(match_active(r"PCI\VEN_0BDA&DEV_C820").is_none());
         assert!(match_active(r"USB\VID_0BDA&PID_C821").is_none());
+
+        // RTL8811CU (0BDA:C811): the same 8821C radio as a single-interface USB device.
+        let c811 = match_active(r"USB\VID_0BDA&PID_C811\123456").unwrap();
+        assert_eq!(c811.device_id, "C811");
+        assert_eq!(c811.family_name, "RTL8811CU (USB, experimental)");
+        assert_eq!(c811.chip, ChipKind::Rtl8821Usb);
+        assert_eq!(c811.capabilities, AdapterCapabilities::RTL8821_USB);
+        assert_eq!(c811.bus, RadioBus::Usb);
+        assert!(match_active(r"USB\VID_0BDA&PID_C8110\1").is_none());
     }
 
     #[test]
