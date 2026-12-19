@@ -258,11 +258,12 @@ impl SupervisorInner {
             self.last_use = now
         }
         let quick = self.config.quick_release_ondemand && self.rt.quick.is_some_and(|t| now >= t);
-        if self.effective_mode() == NetMode::OnDemand
-            && (quick
-                || age(now, self.last_use)
-                    > seconds(self.config.idle_seconds.clamp(15, 600) as u64))
-        {
+        // nekodrop always-on card: idleSeconds <= 0 means "never hand the card
+        // back for being idle". 0 is outside the normal 15..600 range on purpose.
+        let idle_release = self.config.idle_seconds > 0
+            && age(now, self.last_use)
+                > seconds(self.config.idle_seconds.clamp(15, 600) as u64);
+        if self.effective_mode() == NetMode::OnDemand && (quick || idle_release) {
             self.note(if quick {
                 "stopping: the transfer is done"
             } else {

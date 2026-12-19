@@ -718,7 +718,13 @@ impl Supervisor {
         if let Some(c) = card {
             s.card(&c)
         }
-        if !s.config.paused_after_quit && s.effective_mode() == NetMode::Concurrent {
+        // nekodrop always-on card: ondemand + idleSeconds <= 0 also starts at boot
+        // instead of waiting for a wake event (the idle rule is in the watchdog).
+        let always_on = s.config.idle_seconds <= 0;
+        if !s.config.paused_after_quit
+            && (s.effective_mode() == NetMode::Concurrent
+                || (s.effective_mode() == NetMode::OnDemand && always_on))
+        {
             s.start(false)
         } else {
             s.stop()
