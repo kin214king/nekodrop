@@ -1072,6 +1072,16 @@ pub fn manual_models() -> Vec<ManualModel> {
             bus: RadioBus::Usb,
             vendor_name: "Realtek",
         },
+        ManualModel {
+            key: "rtl8811cu",
+            name: "Realtek RTL8811CU (USB, experimental)",
+            vendor_id: "0BDA",
+            chip: ChipKind::Rtl8821Usb,
+            capabilities: AdapterCapabilities::RTL8821_USB,
+            vendor_provider_patterns: REALTEK_PROVIDERS,
+            bus: RadioBus::Usb,
+            vendor_name: "Realtek",
+        },
     ]
 }
 
@@ -1465,7 +1475,7 @@ mod tests {
     #[test]
     fn manual_models_and_rules_match_csharp() {
         let models = manual_models();
-        assert_eq!(models.len(), 14);
+        assert_eq!(models.len(), 15);
         let keys: HashSet<_> = models.iter().map(|m| m.key).collect();
         assert_eq!(keys.len(), models.len(), "duplicate manual model keys");
 
@@ -1531,6 +1541,10 @@ mod tests {
         assert_eq!(m8821.radio_family, None);
         assert!(manual_profile(r"USB\VID_2357&PID_0150", "rtl8821cu").is_none());
         assert!(manual_profile(r"PCI\VEN_0BDA&DEV_C820", "rtl8821cu").is_none());
+        let m8811 = manual_profile(r"USB\VID_0BDA&PID_C811", "rtl8811cu").unwrap();
+        assert_eq!(m8811.chip, ChipKind::Rtl8821Usb);
+        assert_eq!(m8811.capabilities, AdapterCapabilities::RTL8821_USB);
+        assert_eq!(m8811.bus, RadioBus::Usb);
         assert!(manual_profile(r"PCI\VEN_2357&DEV_0150", "rtl8832cu").is_none());
         assert!(manual_profile(r"USB\VID_2357&PID_0150", "rtl8852ce").is_none());
         assert!(manual_profile(r"PCI\VEN_10EC&DEV_C852", "qu").is_none());
